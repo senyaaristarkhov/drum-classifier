@@ -1,0 +1,15 @@
+# окружение
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# данные и артефакты — большие и воспроизводимые
+*.csv
+*.parquet
+*.npy
+*.joblib
+data/
+artifacts/
+models/
