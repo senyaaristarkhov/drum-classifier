@@ -1,0 +1,42 @@
+# Настройки drumclf. Пути к данным проекта (data/, artifacts/) — в src/drumclf/config.py.
+
+# Библиотеки сэмплов
+library:
+  sorted: E:/Music/Samples/Shots/Sorted
+  packs: E:/Music/Samples/Shots/Packs
+  drum_machines: E:/Music/Samples/Shots/Sorted/Drum Machines
+  splice: G:/Splice samples/Samples/packs  # внешний тест, в обучение не попадает
+  sorted_generic: [Acoustic]  # папки в Sorted, которые обозначают категорию, а не пак
+
+# Сборка train/test из пула (drumclf split)
+split:
+  per_pack: 40                                 # максимум сэмплов одного класса из одного пака
+  per_pack_rare: {Tom: 120, Cymbal: 80, OH: 80}  # у этих классов мало паков
+  train_max: 1500                              # потолок на класс в train
+  test_max: 300                                # потолок на класс в test
+  n_folds: 6                                   # test ≈ 1/6 паков
+  seed: 42
+
+# Признаки. Параметры сохраняются в модель; при их изменении кэш считается заново.
+features:
+  default: clap
+  extractors:
+    clap: {model_id: laion/clap-htsat-unfused, sr: 48000, duration: 2.0}
+    mfcc: {sr: 22050, duration: 2.0, n_mfcc: 13}
+
+# Модели: любой sklearn-классификатор с predict_proba (для SVC — probability: true).
+# Перед моделью всегда стоит StandardScaler.
+models:
+  logreg: {class: sklearn.linear_model.LogisticRegression, params: {max_iter: 1000}}
+  knn:    {class: sklearn.neighbors.KNeighborsClassifier, params: {n_neighbors: 5}}
+  rf:     {class: sklearn.ensemble.RandomForestClassifier, params: {n_estimators: 300, random_state: 42}}
+
+# Кросс-валидация по пакам (drumclf cv)
+cv:
+  n_folds: 6
+  seed: 0
+  exclude_pack: Swamps  # Splice-пак с полевыми записями — метрики считаются и без него
+
+# Модель по умолчанию для drumclf classify (artifacts/models/<имя>.joblib)
+classify:
+  model: rf_full

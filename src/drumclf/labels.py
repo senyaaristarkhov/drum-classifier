@@ -1,12 +1,31 @@
+"""Разметка сэмплов по пути относительно корня библиотеки. Возвращает класс или None."""
 import re
-import hashlib
-from pathlib import Path
+from pathlib import PurePath
 
-import pandas as pd
+CLASSES = ["Clap", "Cymbal", "HH", "Kick", "OH", "Percussion", "Snare", "Tom"]
 
-ROOT = Path(r"G:\Splice samples\Samples\packs")
 
-# Ключевые слова в именах папок/файлов -> класс
+# --- Sorted: класс задают первые уровни папок ---
+
+SORTED_LABELS = {
+    ("Kick",): "Kick",
+    ("Snare", "Clap"): "Clap",
+    ("Snare", "Snare"): "Snare",
+    ("HiHat", "HiHat"): "HH",
+    ("HiHat", "Open HiHat"): "OH",
+    ("Percussion",): "Percussion",
+    ("Toms",): "Tom",
+    ("Cymbals",): "Cymbal",
+}
+
+
+def sorted_label(rel):
+    parts = PurePath(rel).parts
+    return SORTED_LABELS.get(parts[:2]) or SORTED_LABELS.get(parts[:1])
+
+
+# --- Паки (Packs, Splice): ключевые слова в именах папок и файла ---
+
 KEYWORDS = {
     "Kick":       {"kick", "kicks"},
     "Snare":      {"snare", "snares"},
@@ -35,7 +54,8 @@ def classes_in(name):
     return found
 
 
-def get_label(rel):
+def pack_label(rel):
+    rel = PurePath(rel)
     folders = [tokens(p) for p in rel.parts[:-1]]
     all_tokens = set().union(*folders)
     if all_tokens & SKIP or not all_tokens & (DRUM_CONTEXT | set().union(*KEYWORDS.values())):
@@ -54,29 +74,22 @@ def get_label(rel):
     return found.pop() if len(found) == 1 else None
 
 
-def file_md5(path):
-    return hashlib.md5(path.read_bytes()).hexdigest()
+# --- Drum Machines: сокращения в пути (BD, SD, Tom, ...). Без хэтов — они плохо подписаны ---
+
+DM_PATTERNS = {
+    "Kick":       r"(?<![a-z])(bd|kicks?(?![a-z]))|kik|bass drum",
+    "Snare":      r"(?<![a-z])sd|snare",
+    "Clap":       r"clap",
+    "Tom":        r"(?<![a-z])toms?",
+    "Cymbal":     r"(?<![a-z])(cym|cymbal|crash|ride)",
+    "Percussion": r"conga|cow|clave|tabla|perc|agogo|gogo|timb|tamb|cabasa|shak|triangle|bongo|taiko|block",
+}
+DM_SKIP = r"(?<![a-z])(hh|hho|oh)(?![a-z])|hat|rim|fx|zap|orch|(?<![a-z])snaps?(?![a-z])|trigger"
 
 
-def main():
-    rows = []
-    for p in ROOT.rglob("*.wav"):
-        rel = p.relative_to(ROOT)
-        label = get_label(rel)
-        if label:
-            rows.append({"path": str(p), "label": label, "md5": file_md5(p),
-                         "split": "splice", "pack": rel.parts[0]})
-    df = pd.DataFrame(rows).drop_duplicates(subset="md5")
-
-    # Убираем файлы, которые уже есть в обучающем датасете
-    known = set(pd.read_csv("dataset.csv")["md5"])
-    overlap = df["md5"].isin(known)
-    print("Совпадений с dataset.csv:", overlap.sum())
-    df = df[~overlap]
-
-    df.to_csv("splice_test.csv", index=False)
-    print(df["label"].value_counts())
-
-
-if __name__ == "__main__":
-    main()
+def drum_machine_label(rel):
+    path = str(PurePath(rel).with_suffix("")).lower()
+    if re.search(DM_SKIP, path):
+        return None
+    found = [label for label, pattern in DM_PATTERNS.items() if re.search(pattern, path)]
+    return found[0] if len(found) == 1 else None

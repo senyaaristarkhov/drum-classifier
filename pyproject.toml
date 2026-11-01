@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drumclf"
+version = "0.2.0"
+description = "Классификатор драм-сэмплов на CLAP-эмбеддингах"
+requires-python = ">=3.11"
+# Точные версии, на которых всё проверено, — в requirements.txt
+dependencies = [
+    "torch>=2.4",
+    "transformers>=5.0",
+    "scikit-learn>=1.5",
+    "librosa>=0.10",
+    "soundfile",
+    "numpy",
+    "pandas>=2.2",
+    "pyarrow",
+    "joblib",
+    "matplotlib",
+    "pyyaml",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+drumclf = "drumclf.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

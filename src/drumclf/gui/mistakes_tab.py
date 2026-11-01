@@ -1,13 +1,9 @@
 import os
 import subprocess
-import threading
 import tkinter as tk
 from tkinter import ttk
 
-import mistakes
-from mistakes import evaluate
-from player import Player
-from plots import PlotWindow
+from .plots import PlotWindow
 
 ALL = "Все"
 
@@ -177,73 +173,3 @@ class MistakesTab(ttk.Frame):
         path = self.selected_path()
         if path:
             subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
-
-
-class App(tk.Tk):
-    def __init__(self):
-        super().__init__()
-        self.title(f"Ошибки классификатора — {mistakes.DATASET}, признаки: {mistakes.KIND}")
-        self.geometry("1150x640")
-        self.minsize(800, 420)
-
-        style = ttk.Style(self)
-        if "vista" in style.theme_names():
-            style.theme_use("vista")
-        style.configure("Treeview", rowheight=24)
-
-        self.player = Player()
-        self.results = {}
-        self.protocol("WM_DELETE_WINDOW", self.on_close)
-
-        top = ttk.Frame(self, padding=(10, 8, 10, 0))
-        top.pack(fill="x")
-        ttk.Label(top, text="Тестовый набор:").pack(side="left")
-        self.set_var = tk.StringVar()
-        self.set_box = ttk.Combobox(top, textvariable=self.set_var, state="disabled", width=16)
-        self.set_box.pack(side="left", padx=(6, 0))
-        self.set_box.bind("<<ComboboxSelected>>", lambda e: self.show_set())
-
-        self.notebook = ttk.Notebook(self)
-        self.notebook.pack(fill="both", expand=True, padx=8, pady=(6, 0))
-        self.notebook.bind("<<NotebookTabChanged>>", lambda e: self.player.stop())
-
-        self.status_var = tk.StringVar(value="Загрузка...")
-        ttk.Label(self, textvariable=self.status_var, padding=(10, 4)).pack(fill="x")
-
-        threading.Thread(target=self.train, daemon=True).start()
-
-    def set_status(self, text):
-        self.after(0, self.status_var.set, text)
-
-    def train(self):
-        try:
-            results = evaluate(progress=self.set_status)
-        except Exception as e:
-            self.set_status(f"Ошибка обучения: {e}")
-            return
-        self.after(0, self.show_results, results)
-
-    def show_results(self, results):
-        self.results = results
-        self.set_box.config(values=list(results), state="readonly")
-        self.set_box.current(0)
-        self.show_set()
-        self.status_var.set("Готово. Клик по строке — прослушать, двойной клик — открыть в проводнике.")
-
-    def show_set(self):
-        self.player.stop()
-        current = self.notebook.index("current") if self.notebook.tabs() else 0
-        for tab in self.notebook.tabs():
-            self.nametowidget(tab).destroy()
-        for result in self.results[self.set_var.get()]:
-            tab = MistakesTab(self.notebook, result, self.set_var.get(), self.player, self.set_status)
-            self.notebook.add(tab, text=f"  {result.name}  ")
-        self.notebook.select(current)
-
-    def on_close(self):
-        self.player.close()
-        self.destroy()
-
-
-if __name__ == "__main__":
-    App().mainloop()
