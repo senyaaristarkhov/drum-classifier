@@ -5,7 +5,7 @@ from .base import Extractor
 
 
 class MfccExtractor(Extractor):
-    """Длина + mean/std для rms, centroid, rolloff, zcr и n_mfcc MFCC (35 чисел при n_mfcc=13)."""
+    """Duration + mean/std of rms, centroid, rolloff, zcr and n_mfcc MFCCs (35 values with n_mfcc=13)."""
 
     name = "mfcc"
 

@@ -1,5 +1,5 @@
-"""Прогон сохранённых train-моделей по тестовым наборам. Предсказания пишутся в
-artifacts/eval/<набор>/<модель>.parquet — их читает GUI."""
+"""Runs saved train models on the test sets. Predictions are written to
+artifacts/eval/<set>/<model>.parquet, which the GUI reads."""
 import pandas as pd
 
 from .. import config
@@ -18,7 +18,7 @@ def predictions_path(test_set, model):
 
 
 def run(names=None):
-    """-> (сводная таблица, {модель: почему пропущена})"""
+    """-> (summary table, {model: why it was skipped})"""
     test_sets = load_test_sets()
     summary, skipped = [], {}
     for name in names or registry.names():
@@ -28,7 +28,7 @@ def run(names=None):
             continue
         clf = Classifier.load(path)
         store = FeatureStore(clf.extractor)
-        # Иначе «Свой test» мог попасть в обучение или модель от другого split
+        # Otherwise the "own" test set could have leaked into training, or the model is from another split
         if clf.bundle.all_data or clf.bundle.data_hash != data_hash(training_rows(store)):
             skipped[name] = "обучена не на текущем train — drumclf train"
             continue

@@ -1,4 +1,4 @@
-"""Bundle, Classifier и FeatureStore на фиктивном экстракторе — без CLAP и реальных файлов."""
+"""Bundle, Classifier and FeatureStore on a dummy extractor, without CLAP or real files."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -12,7 +12,7 @@ CLASSES = ["Kick", "Snare"]
 
 
 class FakeExtractor(Extractor):
-    """Признак — номер класса из имени файла плюс шум: модель легко учится."""
+    """The feature is the class index from the file name plus noise, so the model learns easily."""
     name = "fake"
 
     def __init__(self, scale=1.0):
@@ -83,7 +83,7 @@ def test_feature_store_caches():
 
     reopened = FeatureStore(FakeExtractor())
     assert reopened(df.head(2)).shape == (2, 4)
-    assert reopened.update(df.head(2)) == {}  # всё уже в кэше
+    assert reopened.update(df.head(2)) == {}  # everything is already cached
 
 
 def test_organize(tmp_path):
@@ -94,6 +94,6 @@ def test_organize(tmp_path):
     result = pd.DataFrame({"path": [str(src / "a.wav"), str(src / "b.wav")],
                            "pred": ["Kick", "Snare"], "confidence": [0.9, 0.2]})
     organize(result, tmp_path / "out", min_conf=0.5)
-    organize(result.head(1), tmp_path / "out")  # повторно — без перезаписи
+    organize(result.head(1), tmp_path / "out")  # second run must not overwrite
     out = sorted(p.relative_to(tmp_path / "out").as_posix() for p in (tmp_path / "out").rglob("*.wav"))
     assert out == ["Kick/a.wav", "Kick/a_1.wav", "_unsure/b.wav"]

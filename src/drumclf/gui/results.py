@@ -1,4 +1,4 @@
-"""Результаты моделей для GUI: читаются из artifacts/eval (их пишет drumclf eval)."""
+"""Model results for the GUI, read from artifacts/eval (written by drumclf eval)."""
 import os
 from dataclasses import dataclass
 
@@ -17,7 +17,7 @@ class ModelResult:
     name: str
     accuracy: float
     mistakes: pd.DataFrame  # name, path, label, pred, confidence
-    metrics: pd.DataFrame   # index: классы + "macro avg"; precision, recall, f1, support
+    metrics: pd.DataFrame   # index: classes + "macro avg"; precision, recall, f1, support
     classes: list
     y_true: pd.Series
     y_pred: np.ndarray
@@ -33,7 +33,7 @@ def from_predictions(name, df):
 
 
 def load_results():
-    """-> {название набора: [ModelResult]}; модели в порядке config.yaml, незнакомые — в конце."""
+    """-> {test set name: [ModelResult]}; models in config.yaml order, unknown ones last."""
     order = {name: i for i, name in enumerate(registry.names())}
     results = {}
     for key, title in TEST_SETS.items():

@@ -1,5 +1,5 @@
-"""Кросс-валидация по пакам: n_folds разбиений всего split.csv, паки не пересекаются между
-train и test. Каждая модель также проверяется на Splice (целиком и без exclude_pack)."""
+"""Pack-wise cross-validation: n_folds splits of the whole split.csv, packs never overlap between
+train and test. Each model is also evaluated on Splice (in full and without exclude_pack)."""
 from datetime import datetime
 
 import pandas as pd
@@ -20,7 +20,7 @@ def no_drum_machines(train):
     return train[~train["pack"].str.startswith("dm:")]
 
 
-# Эксперименты: название -> (признаки, фильтр строк train-фолда)
+# Experiments: name -> (features, row filter for the train fold)
 EXPERIMENTS = {
     "mfcc":        ("mfcc", everything),
     "mfcc без DM": ("mfcc", no_drum_machines),
@@ -29,13 +29,13 @@ EXPERIMENTS = {
 
 
 def run(experiments=None, names=None, log=print):
-    """-> таблица mean ± std по моделям и экспериментам; полная таблица фолдов пишется в artifacts/eval."""
+    """-> mean ± std table by model and experiment; the full per-fold table is written to artifacts/eval."""
     cfg = config.load()["cv"]
     experiments = {k: EXPERIMENTS[k] for k in experiments or EXPERIMENTS}
     names = names or registry.names()
     stores = {kind: FeatureStore(get_extractor(kind)) for kind, _ in experiments.values()}
 
-    # Одни и те же строки во всех экспериментах, чтобы фолды совпадали
+    # Same rows in every experiment so the folds match
     pool, splice = load_split(), load_test_sets().get("splice")
     for store in stores.values():
         pool = store.available(pool)

@@ -1,4 +1,4 @@
-"""Раскладка классифицированных файлов по папкам классов."""
+"""Sorts classified files into per-class folders."""
 import shutil
 from pathlib import Path
 
@@ -7,7 +7,7 @@ UNSURE = "_unsure"
 
 
 def find_audio(paths):
-    """Аудиофайлы из списка файлов и папок (папки — рекурсивно)."""
+    """Audio files from a list of files and folders (folders are searched recursively)."""
     for p in map(Path, paths):
         if p.is_dir():
             yield from sorted(f for f in p.rglob("*") if f.suffix.lower() in AUDIO_EXT)
@@ -16,7 +16,7 @@ def find_audio(paths):
 
 
 def unique_path(path):
-    """path, а если такой файл уже есть — с суффиксом _1, _2..."""
+    """path, or with a _1, _2... suffix if that file already exists."""
     path, i = Path(path), 1
     candidate = path
     while candidate.exists():
@@ -25,7 +25,7 @@ def unique_path(path):
 
 
 def organize(result, dest, move=False, min_conf=0.0):
-    """result — DataFrame path, pred, confidence. Неуверенные (< min_conf) — в dest/_unsure."""
+    """result is a DataFrame of path, pred, confidence. Low-confidence ones (< min_conf) go to dest/_unsure."""
     action = shutil.move if move else shutil.copy2
     for path, pred, conf in result[["path", "pred", "confidence"]].itertuples(index=False):
         folder = Path(dest) / (UNSURE if conf < min_conf else pred)

@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "drumclf"
 version = "0.2.0"
-description = "Классификатор драм-сэмплов на CLAP-эмбеддингах"
+description = "Drum sample classifier on CLAP embeddings"
 requires-python = ">=3.11"
-# Точные версии, на которых всё проверено, — в requirements.txt
+# Exact tested versions are pinned in requirements.txt
 dependencies = [
     "torch>=2.4",
     "transformers>=5.0",

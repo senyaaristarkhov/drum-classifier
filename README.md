@@ -1,17 +1,20 @@
 # drumclf
 
-Классификатор драм-ваншотов: **Kick, Snare, Clap, Tom, HH, OH, Cymbal, Percussion**.
-Признаки — эмбеддинги CLAP (`laion/clap-htsat-unfused`), поверх них sklearn-модель (по умолчанию random forest).
+Drum one-shot classifier: **Kick, Snare, Clap, Tom, HH, OH, Cymbal, Percussion**.
+Features are CLAP embeddings (`laion/clap-htsat-unfused`) with a sklearn model on top (random forest by default).
 
-| модель (clap) | свой test | Splice (внешний) |
-|---|---|---|
-| logreg | 0.822 | 0.685 |
-| knn | 0.832 | 0.715 |
-| rf | 0.852 | 0.805 |
+| model (clap) | own test acc | own test macro F1 | Splice (external) acc | Splice macro F1 |
+|---|---|---|---|---|
+| logreg | 0.822 | 0.804 | 0.685 | 0.524 |
+| knn | 0.832 | 0.818 | 0.715 | 0.519 |
+| rf | 0.852 | 0.835 | 0.805 | 0.567 |
 
-Кросс-валидация по пакам, rf: 0.84 ± 0.02.
+Pack-wise cross-validation, rf: accuracy 0.84 ± 0.03, macro F1 0.82 ± 0.04.
 
-## Установка
+Splice macro F1 is low mostly because the set is small (410 samples) and has almost no Cymbal, Tom and OH,
+so a few mistakes in those classes pull the average down.
+
+## Installation
 
 ```
 python -m venv .venv
@@ -19,81 +22,83 @@ python -m venv .venv
 .venv\Scripts\pip install -e .
 ```
 
-Для GPU torch ставится отдельно, команда — в `requirements.txt`.
+For GPU, torch is installed separately; the command is in `requirements.txt`.
 
-## Классификация новых сэмплов
+## Classifying new samples
 
 ```
-drumclf classify "D:\новые сэмплы"                                  # таблица + classified.csv
-drumclf classify "D:\новые сэмплы" --sort "D:\разобрано" --min-conf 0.4   # копировать по папкам классов
-drumclf classify "D:\новые сэмплы" --sort "D:\разобрано" --move     # перемещать
+drumclf classify "D:\new samples"                                  # table + classified.csv
+drumclf classify "D:\new samples" --sort "D:\sorted" --min-conf 0.4   # copy into class folders
+drumclf classify "D:\new samples" --sort "D:\sorted" --move           # move instead of copy
 ```
 
-Неуверенные (< `--min-conf`) попадают в `_unsure`. Модель по умолчанию — `classify.model` в `config.yaml`
-(`rf_full`, обучена на всех данных); другая — `--model путь.joblib`.
+Low-confidence samples (< `--min-conf`) go to `_unsure`. The default model is `classify.model` in `config.yaml`
+(`rf_full`, trained on all data); use `--model path.joblib` for another one.
 
-Из кода:
+From code:
 
 ```python
 from drumclf.models import Classifier
 
 clf = Classifier.load("artifacts/models/rf_full.joblib")
-result, errors = clf.predict_files(["kick.wav", "snare.wav"])  # path, pred, confidence, p_<класс>
+result, errors = clf.predict_files(["kick.wav", "snare.wav"])  # path, pred, confidence, p_<class>
 ```
 
-## Обучение с нуля
+## Training from scratch
 
 ```
-drumclf scan        # библиотеки из config.yaml -> data/pool.csv, data/splice.csv
-drumclf split       # train/test по пакам -> data/split.csv
-drumclf features    # CLAP-эмбеддинги в кэш data/features/ (долго только в первый раз)
-drumclf train       # train-модели -> artifacts/models/<имя>.joblib
-drumclf eval        # предсказания на test и Splice -> artifacts/eval/
-drumclf gui         # просмотр ошибок
-drumclf train rf knn --all-data   # итоговые модели на всех данных -> <имя>_full.joblib
+drumclf scan        # libraries from config.yaml -> data/pool.csv, data/splice.csv
+drumclf split       # pack-wise train/test -> data/split.csv
+drumclf features    # CLAP embeddings cached in data/features/ (slow only the first time)
+drumclf train       # train models -> artifacts/models/<name>.joblib
+drumclf eval        # predictions on test and Splice -> artifacts/eval/
+drumclf gui         # browse mistakes
+drumclf train rf knn --all-data   # final models on all data -> <name>_full.joblib
 ```
 
-`drumclf cv` — кросс-валидация по пакам (эксперименты — в `src/drumclf/evaluation/cv.py`),
-полная таблица фолдов сохраняется в `artifacts/eval/cv_<дата>.csv`.
+`drumclf cv` runs pack-wise cross-validation (experiments are defined in `src/drumclf/evaluation/cv.py`);
+the full per-fold table is saved to `artifacts/eval/cv_<date>.csv`.
 
-После изменения данных или split перезапусти `train` и `eval`: `eval` пропускает модели,
-обученные на другом train (проверка по отпечатку данных), чтобы «Свой test» оставался честным.
+After changing the data or the split, rerun `train` and `eval`: `eval` skips models trained on a different
+train set (checked via a data fingerprint) so that the own test set stays fair.
 
-## Как устроено
+## How it works
 
 ```
-config.yaml                пути к библиотекам, лимиты split, параметры признаков, модели
+config.yaml                library paths, split limits, feature parameters, models
 src/drumclf/
-  labels.py                разметка по пути (Sorted, паки, Drum Machines)
-  data/sources.py          сканирование библиотек, md5 с кэшем
-  data/split.py            дедупликация, лимиты на пак/класс, test из отдельных паков
-  features/                экстракторы (clap, mfcc) и кэш признаков по md5
-  models/registry.py       модели из config.yaml
-  models/bundle.py         формат файла модели (модель + параметры признаков + отпечаток данных)
-  models/classifier.py     Classifier — единая точка входа для применения модели
-  evaluation/              метрики, eval, кросс-валидация
-  gui/                     tkinter-просмотрщик ошибок (читает artifacts/eval)
-  organize.py              раскладка файлов по папкам классов
-  cli.py                   команда drumclf
-experiments/               разовые эксперименты (zero-shot CLAP)
-tests/                     pytest: разметка, split, модели
+  labels.py                path-based labeling (Sorted, packs, Drum Machines)
+  data/sources.py          library scanning, cached md5
+  data/split.py            deduplication, per-pack/per-class caps, test from separate packs
+  features/                extractors (clap, mfcc) and an md5-keyed feature cache
+  models/registry.py       models from config.yaml
+  models/bundle.py         model file format (model + feature parameters + data fingerprint)
+  models/classifier.py     Classifier: single entry point for applying a model
+  evaluation/              metrics, eval, cross-validation
+  gui/                     tkinter mistake browser (reads artifacts/eval)
+  organize.py              sorting files into class folders
+  cli.py                   the drumclf command
+experiments/               one-off experiments (zero-shot CLAP)
+tests/                     pytest: labeling, split, models
 ```
 
-**Данные.** `pool` — все размеченные сэмплы из Sorted, Packs и Drum Machines (хэты из Drum Machines
-не берутся — плохо подписаны). `split` ограничивает число сэмплов одного класса из одного пака
-и кладёт в test только паки, которых нет в train, — иначе почти одинаковые сэмплы одного пака
-попадают и туда, и туда, и точность завышается. Splice — внешний тест, в обучение не попадает.
+**Data.** The source is a personal sample library; labels come from folder and file names, not manual tagging.
+`pool` holds every labeled sample from Sorted, Packs and Drum Machines (about 40k files from 277 packs;
+hi-hats from Drum Machines are skipped because they are poorly labeled). `split` caps how many samples of one
+class can come from one pack and puts only packs absent from train into test (about 12k samples: 10k train,
+2k test). Otherwise near-identical samples from one pack end up on both sides and accuracy is inflated.
+Splice (410 samples from 24 packs) is an external test set and is never used for training.
 
-### Расширение
+### Extending
 
-- **Новая модель** — строка в `models` в `config.yaml`; `train`, `eval`, `cv`, GUI подхватят её сами.
-- **Новые признаки** — класс-наследник `Extractor` в `features/` + строка в `EXTRACTORS`
-  и параметры в `config.yaml`. Если меняется код извлечения — увеличь `version`: старые модели
-  откажутся загружаться, а кэш посчитается заново.
-- **Новая библиотека сэмплов** — путь в `config.yaml` и сканер в `data/sources.py`.
-- **Ошибка разметки** — пример в `tests/test_labels.py`, потом правка в `labels.py`.
+- **New model**: add an entry to `models` in `config.yaml`; `train`, `eval`, `cv` and the GUI pick it up automatically.
+- **New features**: subclass `Extractor` in `features/`, add an entry to `EXTRACTORS`
+  and parameters to `config.yaml`. If the extraction code changes, bump `version`: old models
+  will refuse to load and the cache will be recomputed.
+- **New sample library**: add its path to `config.yaml` and a scanner to `data/sources.py`.
+- **Labeling bug**: add an example to `tests/test_labels.py`, then fix `labels.py`.
 
-## Тесты
+## Tests
 
 ```
 pytest

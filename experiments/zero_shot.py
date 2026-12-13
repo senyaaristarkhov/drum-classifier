@@ -1,4 +1,4 @@
-"""Zero-shot CLAP: класс — ближайший текстовый промт, без обучения. Аудио-эмбеддинги из кэша."""
+"""Zero-shot CLAP: the class is the nearest text prompt, no training. Audio embeddings come from the cache."""
 import numpy as np
 from sklearn.metrics import classification_report
 
@@ -6,7 +6,7 @@ from drumclf.data import TEST_SETS, load_test_sets
 from drumclf.evaluation.metrics import scores
 from drumclf.features import FeatureStore, get_extractor
 
-# Промты для каждого класса. Можно указать несколько — их эмбеддинги усредняются.
+# Prompts per class. Several may be given; their embeddings are averaged.
 PROMPTS = {
     "Kick":       ["a kick drum"],
     "Snare":      ["a snare drum"],

@@ -8,7 +8,7 @@ from .results import load_results
 
 
 class App(tk.Tk):
-    """Ошибки моделей на тестовых наборах: вкладка на модель, выбор набора сверху."""
+    """Model mistakes on the test sets: one tab per model, test set picker at the top."""
 
     def __init__(self):
         super().__init__()
@@ -47,7 +47,7 @@ class App(tk.Tk):
         self.status_var.set(text)
 
     def reload(self):
-        """Перечитывает artifacts/eval — например, после drumclf eval."""
+        """Reloads artifacts/eval, e.g. after drumclf eval."""
         self.results = load_results()
         if not self.results:
             self.set_box.config(values=[], state="disabled")

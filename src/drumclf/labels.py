@@ -1,11 +1,11 @@
-"""Разметка сэмплов по пути относительно корня библиотеки. Возвращает класс или None."""
+"""Labels samples by their path relative to the library root. Returns a class or None."""
 import re
 from pathlib import PurePath
 
 CLASSES = ["Clap", "Cymbal", "HH", "Kick", "OH", "Percussion", "Snare", "Tom"]
 
 
-# --- Sorted: класс задают первые уровни папок ---
+# --- Sorted: the top folder levels define the class ---
 
 SORTED_LABELS = {
     ("Kick",): "Kick",
@@ -24,7 +24,7 @@ def sorted_label(rel):
     return SORTED_LABELS.get(parts[:2]) or SORTED_LABELS.get(parts[:1])
 
 
-# --- Паки (Packs, Splice): ключевые слова в именах папок и файла ---
+# --- Packs (Packs, Splice): keywords in folder and file names ---
 
 KEYWORDS = {
     "Kick":       {"kick", "kicks"},
@@ -36,7 +36,7 @@ KEYWORDS = {
     "Percussion": {"perc", "percs", "percussion", "shaker", "shakers",
                    "tambourine", "tambourines", "castanets", "mallets", "sticks"},
 }
-# Папки, которые точно не барабанные ваншоты (или класс неоднозначен)
+# Folders that are definitely not drum one-shots (or the class is ambiguous)
 SKIP = {"loop", "loops", "fx", "transitions", "fills", "rims", "rimshots", "808"}
 DRUM_CONTEXT = {"drum", "drums", "perc", "percussion", "hits"}
 
@@ -61,7 +61,7 @@ def pack_label(rel):
     if all_tokens & SKIP or not all_tokens & (DRUM_CONTEXT | set().union(*KEYWORDS.values())):
         return None
 
-    # Самая глубокая папка с одним классом; если в папке несколько классов — решает имя файла
+    # The deepest folder with a single class; if a folder has several classes, the file name decides
     for part in reversed(rel.parts[:-1]):
         found = classes_in(part)
         if len(found) > 1:
@@ -74,7 +74,7 @@ def pack_label(rel):
     return found.pop() if len(found) == 1 else None
 
 
-# --- Drum Machines: сокращения в пути (BD, SD, Tom, ...). Без хэтов — они плохо подписаны ---
+# --- Drum Machines: abbreviations in the path (BD, SD, Tom, ...). No hats: they are poorly labeled ---
 
 DM_PATTERNS = {
     "Kick":       r"(?<![a-z])(bd|kicks?(?![a-z]))|kik|bass drum",

@@ -1,4 +1,4 @@
-"""Экстракторы признаков. Новый тип признаков: класс-наследник Extractor + строка в EXTRACTORS."""
+"""Feature extractors. To add a feature type: subclass Extractor and add an entry to EXTRACTORS."""
 from .. import config
 from .base import Extractor
 from .clap import ClapExtractor
@@ -9,7 +9,7 @@ EXTRACTORS = {cls.name: cls for cls in (ClapExtractor, MfccExtractor)}
 
 
 def get_extractor(spec=None):
-    """spec — имя (параметры из config.yaml; None — features.default) или словарь из модели."""
+    """spec is a name (parameters from config.yaml; None means features.default) or a dict from a model."""
     if spec is None or isinstance(spec, str):
         cfg = config.load()["features"]
         name = spec or cfg["default"]

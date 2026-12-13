@@ -76,7 +76,7 @@ class PlotWindow(tk.Toplevel):
     def _metrics(self, ax):
         m = self.result.metrics
         m = m[m["support"] > 0]
-        rows = list(m.index)[::-1]  # сверху вниз в том же порядке, что в таблице
+        rows = list(m.index)[::-1]  # top to bottom in the same order as the table
         y = np.arange(len(rows))
         height = 0.26
 

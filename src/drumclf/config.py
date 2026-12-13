@@ -1,4 +1,4 @@
-"""Настройки: config.yaml и раскладка данных проекта."""
+"""Settings: config.yaml and the project data layout."""
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -8,11 +8,11 @@ import yaml
 ROOT = Path(os.environ.get("DRUMCLF_ROOT", Path(__file__).resolve().parents[2]))
 
 DATA = ROOT / "data"
-POOL = DATA / "pool.csv"            # все размеченные сэмплы библиотеки (drumclf scan)
-SPLICE = DATA / "splice.csv"        # внешний тест (drumclf scan)
-SPLIT = DATA / "split.csv"          # train/test из пула (drumclf split)
-MD5_CACHE = DATA / "md5_cache.csv"  # md5 по (path, size, mtime)
-FEATURES_DIR = DATA / "features"    # кэш признаков, parquet по md5
+POOL = DATA / "pool.csv"            # all labeled library samples (drumclf scan)
+SPLICE = DATA / "splice.csv"        # external test set (drumclf scan)
+SPLIT = DATA / "split.csv"          # train/test from the pool (drumclf split)
+MD5_CACHE = DATA / "md5_cache.csv"  # md5 keyed by (path, size, mtime)
+FEATURES_DIR = DATA / "features"    # feature cache, parquet keyed by md5
 
 ARTIFACTS = ROOT / "artifacts"
 MODELS_DIR = ARTIFACTS / "models"

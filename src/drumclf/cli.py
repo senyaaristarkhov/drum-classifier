@@ -1,7 +1,7 @@
-"""drumclf — командная строка.
+"""drumclf command line.
 
-Подготовка и обучение:  scan -> split -> features -> train -> eval
-Остальное:              cv, classify, gui
+Preparation and training:  scan -> split -> features -> train -> eval
+Other:                     cv, classify, gui
 """
 import argparse
 import os
@@ -112,7 +112,7 @@ def cmd_gui(args):
 
 
 def main(argv=None):
-    for stream in (sys.stdout, sys.stderr):  # консоль Windows по умолчанию в cp1252
+    for stream in (sys.stdout, sys.stderr):  # the Windows console defaults to cp1252
         stream.reconfigure(encoding="utf-8")
     from .models.registry import names as model_names
 

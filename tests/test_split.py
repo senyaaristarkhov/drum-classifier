@@ -18,7 +18,7 @@ def test_remove_duplicates():
         "label": ["Kick", "Kick", "Kick", "Snare", "Tom"],
     })
     out = remove_duplicates(df)
-    assert list(out["md5"]) == ["a", "c"]  # b размечен по-разному — убран целиком
+    assert list(out["md5"]) == ["a", "c"]  # b has conflicting labels, so it is dropped entirely
 
 
 def test_cap_per_pack():

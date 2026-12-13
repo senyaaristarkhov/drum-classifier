@@ -6,7 +6,7 @@ from .. import config
 
 
 class FeatureStore:
-    """Кэш признаков на диске: data/features/<extractor.key()>.parquet, индекс — md5 файла."""
+    """On-disk feature cache: data/features/<extractor.key()>.parquet, indexed by file md5."""
 
     def __init__(self, extractor):
         self.extractor = extractor
@@ -14,15 +14,15 @@ class FeatureStore:
         self.table = pd.read_parquet(self.path) if self.path.exists() else pd.DataFrame()
 
     def available(self, df):
-        """Строки df, для которых признаки уже посчитаны."""
+        """Rows of df whose features are already computed."""
         return df[df["md5"].isin(self.table.index)]
 
     def __call__(self, df):
-        """Матрица признаков для строк df (все должны быть в кэше)."""
+        """Feature matrix for the rows of df (all must be cached)."""
         return self.table.loc[df["md5"]].to_numpy()
 
     def update(self, df):
-        """Досчитывает недостающие строки df и сохраняет кэш. -> {path: ошибка}"""
+        """Computes missing rows of df and saves the cache. -> {path: error}"""
         todo = df.drop_duplicates("md5")
         todo = todo[~todo["md5"].isin(self.table.index)]
         rows, errors = {}, {}
@@ -36,7 +36,7 @@ class FeatureStore:
         return errors
 
     def add(self, features):
-        """Добавляет готовые признаки (индекс — md5) и сохраняет."""
+        """Adds precomputed features (indexed by md5) and saves."""
         features = features.astype(np.float32)
         features.columns = [f"f{i}" for i in range(features.shape[1])]
         features.index.name = "md5"

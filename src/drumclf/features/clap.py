@@ -5,7 +5,7 @@ from .base import Extractor
 
 
 class ClapExtractor(Extractor):
-    """512-мерный аудио-эмбеддинг CLAP. Модель грузится при первом вызове, а не при импорте."""
+    """512-dim CLAP audio embedding. The model is loaded on first call, not on import."""
 
     name = "clap"
 
@@ -39,7 +39,7 @@ class ClapExtractor(Extractor):
         return emb[0].cpu().numpy()
 
     def embed_text(self, texts):
-        """Текстовые эмбеддинги в том же пространстве (для zero-shot). -> (len(texts), 512)"""
+        """Text embeddings in the same space (for zero-shot). -> (len(texts), 512)"""
         import torch
 
         model, processor = self._load()

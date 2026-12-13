@@ -1,5 +1,5 @@
-# Проверенные версии. Установка: pip install -r requirements.txt && pip install -e .
-# CUDA-сборка torch: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132
+# Tested versions. Install: pip install -r requirements.txt && pip install -e .
+# CUDA build of torch: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132
 torch==2.15.0
 transformers==5.22.1
 scikit-learn==1.9.1
